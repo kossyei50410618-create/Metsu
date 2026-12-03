@@ -1,31 +1,31 @@
 # Metsu
 
-## Menjalankan versi lengkap
+## フルバージョンの起動
 
-Frontend dan backend JavaScript berjalan dari satu server Express dengan SQLite. Tidak memerlukan Python atau ZIG SIM.
+フロントエンドとバックエンドは、SQLite を使う単一の Express サーバーで動作します。Python や ZIG SIM は不要です。
 
 ```powershell
 npm install
 npm start
 ```
 
-Buka `http://127.0.0.1:5501`. Hentikan server lain jika masih memakai port itu, atau pilih port lain:
+`http://127.0.0.1:5501` を開きます。別のサーバーがポートを使用中の場合は停止するか、別のポートを指定してください。
 
 ```powershell
 $env:PORT = "5503"
 npm start
 ```
 
-Gunakan Node.js 22.x dengan patch terbaru untuk instalasi baru. `better-sqlite3` adalah modul native; jalankan `npm install` di OS server tujuan. Database dibuat otomatis di `data/metsu.sqlite` dan bertahan setelah restart. Folder `data/` tidak masuk Git. Hosting harus menyediakan disk persisten; implementasi ini untuk satu instance aplikasi.
+新規インストールには、最新のパッチを適用した Node.js 22.x を使用してください。`better-sqlite3` はネイティブモジュールのため、実行先の OS で `npm install` を実行してください。データベースは `data/metsu.sqlite` に自動作成され、再起動後も保持されます。`data/` フォルダーは Git の対象外です。ホスティング環境には永続ディスクが必要です。この実装はアプリケーションの単一インスタンス向けです。
 
-## Konfigurasi Gemini (opsional)
+## Gemini の設定（任意）
 
-Frontend mengirim teks ke `POST /api/analyze`; hanya backend yang menghubungi Gemini. Key, prompt, dan pilihan model tidak dikirim ke browser. Untuk komputer baru:
+フロントエンドはテキストを `POST /api/analyze` に送信し、Gemini への接続はバックエンドのみが行います。API キー、プロンプト、モデルの選択はブラウザーに送信されません。新しいコンピューターでは次の手順を実行してください。
 
-1. Jalankan `npm install`.
-2. Salin `.env.example` menjadi `.env` jika `.env` belum ada.
-3. Isi `GEMINI_API_KEY` di `.env` melalui editor lokal. Jangan kirim key melalui chat atau commit ke GitHub.
-4. Jalankan `npm start`. Setelah mengubah `.env`, hentikan server dengan Ctrl+C lalu jalankan kembali.
+1. `npm install` を実行します。
+2. `.env` がない場合は `.env.example` を `.env` にコピーします。
+3. ローカルのエディターで `.env` の `GEMINI_API_KEY` を設定します。キーをチャットで送信したり、GitHub にコミットしたりしないでください。
+4. `npm start` を実行します。`.env` を変更した場合は、Ctrl+C でサーバーを停止してから再起動してください。
 
 ```dotenv
 GEMINI_API_KEY=isi_key_anda
@@ -33,89 +33,89 @@ GEMINI_AUDIO_API_KEY=
 GEMINI_MODEL=gemini-3.1-flash-lite
 ```
 
-`GEMINI_AUDIO_API_KEY` opsional dan memakai key utama jika kosong. Model dapat diganti dengan model yang tersedia untuk akun Anda. Environment variable sistem mengalahkan nilai `.env`. `.env` dibaca otomatis oleh `dotenv` dari folder proyek dan tidak disajikan oleh server. `.env.example` hanya berisi contoh kosong dan boleh masuk Git.
+`GEMINI_AUDIO_API_KEY` は任意です。空の場合はメインのキーが使われます。モデルは、ご利用のアカウントで使用可能なものに変更できます。システム環境変数は `.env` の値より優先されます。`.env` はプロジェクトフォルダーから `dotenv` によって自動的に読み込まれ、サーバーからは配信されません。`.env.example` には空のサンプル値のみが含まれており、Git に追加できます。
 
-File `api.js` lokal tidak lagi dibaca oleh frontend maupun backend. Tanpa key atau ketika Gemini gagal, game tetap memakai teks asli dan klasifikasi lokal. Dengan key, teks keluhan/transkrip dikirim ke Google untuk diringkas; teks tersebut tidak ditambahkan ke database riwayat.
+ローカルの `api.js` はフロントエンドとバックエンドのどちらからも読み込まれません。キーがない場合や Gemini が失敗した場合も、ゲームは元のテキストとローカル分類を使って動作します。キーがある場合、悩みや音声の文字起こしテキストを Google に送信して要約します。このテキストは履歴データベースには保存されません。
 
-Proxy membatasi input 4.000 karakter, 20 permintaan per menit untuk seluruh server, 2 permintaan bersamaan, dan waktu tunggu 18 detik (browser 20 detik). Tidak ada retry otomatis. Batas ini juga berlaku untuk tamu dan bukan batas biaya bulanan; endpoint masih dapat diakses pengguna URL tunnel. Pesan kesalahan dari Google tidak diteruskan mentah ke browser.
+プロキシには、入力 4,000 文字、サーバー全体で毎分 20 リクエスト、同時 2 リクエスト、タイムアウト 18 秒（ブラウザー側は 20 秒）の制限があります。自動再試行はありません。ゲストにも同じ制限が適用されますが、月額料金の上限ではありません。トンネル URL を知っているユーザーもエンドポイントにアクセスできます。Google からのエラーメッセージは、そのままブラウザーに転送されません。
 
-Di smartphone, satu stream mic dipakai bersama oleh MediaRecorder dan Web Audio API. Rekaman maksimal 20 detik dikirim ke `/api/transcribe`, lalu backend meneruskannya ke Gemini untuk transkripsi. Tombol `話し終わった` mengakhiri rekaman; `キャンセル` membuang rekaman tanpa mengirimnya. Rekaman juga selesai setelah terdeteksi suara lalu hening 1,8 detik. Memindahkan tab/aplikasi membatalkan perekaman. Jalur ini menghindari konflik akses mic antara SpeechRecognition dan getUserMedia pada Android. Rekaman tidak disimpan ke database atau berkas server. Endpoint membatasi rekaman hingga sekitar 1 MB sebelum base64; batas JSON 2 MB hanya berlaku pada endpoint transkripsi.
+スマートフォンでは、MediaRecorder と Web Audio API が同じマイクストリームを共有します。最大 20 秒の録音を `/api/transcribe` に送信し、バックエンドから Gemini に転送して文字起こしします。`話し終わった` ボタンで録音を終了し、`キャンセル` では送信せずに破棄します。音声のあとに 1.8 秒の無音が検出された場合も録音を終了します。タブやアプリを切り替えると録音はキャンセルされます。この方式により、Android で SpeechRecognition と getUserMedia がマイクへのアクセスを競合する問題を避けます。録音はデータベースにもサーバー上のファイルにも保存されません。エンドポイントは base64 化する前の録音を約 1 MB に制限します。JSON の 2 MB 制限は文字起こしエンドポイントにのみ適用されます。
 
-Desktop tetap menggunakan SpeechRecognition; browser tanpa SpeechRecognition dapat memakai jalur rekaman jika MediaRecorder tersedia. Web Audio API mengukur volume, pitch, dan variasi volume selama ucapan. Teks transkrip langsung ditampilkan dan dianalisis tanpa konfirmasi atau tombol ulang, lalu otomatis lanjut ke battle. Gemini menerima teks dan angka fitur suara melalui dua permintaan analisis paralel. Halaman result menampilkan analisis suara dan teks di bawah statistik, termasuk untuk guest. Jika pengukuran atau AI gagal, result menampilkan penjelasan. Jalankan ulang server dan refresh halaman HP setelah memperbarui kode.
+デスクトップでは引き続き SpeechRecognition を使います。SpeechRecognition に対応していないブラウザーでは、MediaRecorder が利用可能であれば録音方式を使えます。Web Audio API は発話中の音量、ピッチ、音量の変化を測定します。文字起こしのテキストは確認や再試行ボタンなしで直ちに表示・分析され、その後バトルに進みます。Gemini にはテキストと音声特徴量を、2 件の分析リクエストとして並列に送信します。result ページには、ゲストを含め、統計情報の下に音声分析とテキスト分析が表示されます。測定や AI が失敗した場合は、その理由が result ページに表示されます。コードを更新したら、サーバーを再起動してスマートフォンのページを再読み込みしてください。
 
-## Akses HP melalui HTTPS
+## HTTPS 経由でスマートフォンからアクセス
 
-Sensor dan voice input memerlukan HTTPS. Untuk tunnel, mulai server dengan cookie aman:
+センサーと音声入力には HTTPS が必要です。トンネルを使う場合は、安全な Cookie を有効にしてサーバーを起動します。
 
 ```powershell
 $env:SECURE_COOKIES = "true"
 npm start
 ```
 
-Di terminal lain:
+別のターミナルで次を実行します。
 
 ```powershell
 cloudflared tunnel --protocol http2 --url http://127.0.0.1:5501
 ```
 
-Buka URL HTTPS dari tunnel. Cookie aman tidak dikirim melalui HTTP biasa. Untuk kembali menguji localhost melalui HTTP, set `$env:SECURE_COOKIES = "false"` lalu restart.
+トンネルが発行した HTTPS URL を開きます。安全な Cookie は通常の HTTP では送信されません。HTTP の localhost で再度テストする場合は、`$env:SECURE_COOKIES = "false"` を設定してから再起動してください。
 
-| Variabel opsional | Fungsi |
+| 任意の環境変数 | 用途 |
 | --- | --- |
-| `PORT` | Default 5501 |
-| `HOST` | Bind default 127.0.0.1 |
-| `METSU_DB` | Lokasi file SQLite |
-| `SECURE_COOKIES` | `true` untuk HTTPS di balik proxy/tunnel |
-| `PUBLIC_ORIGIN` | Origin publik tetap, misalnya `https://metsu.example.com` |
+| `PORT` | 既定値は 5501 |
+| `HOST` | 既定のバインド先は 127.0.0.1 |
+| `METSU_DB` | SQLite ファイルの場所 |
+| `SECURE_COOKIES` | プロキシ／トンネル経由の HTTPS では `true` |
+| `PUBLIC_ORIGIN` | 固定の公開 Origin。例: `https://metsu.example.com` |
 
-Gunakan `npm start` untuk semua mode. Tidak ada langkah build demo statis. Server hanya menyajikan file frontend yang diizinkan; database tidak disajikan. Endpoint `/api.js` dibuat oleh server dengan konfigurasi kosong, sehingga file `api.js` lokal tidak diperlukan.
+どのモードでも `npm start` を使います。静的デモ用のビルド手順はありません。サーバーは許可されたフロントエンドファイルのみを配信し、データベースは配信しません。エンドポイント `/api.js` は空の設定でサーバーが生成するため、ローカルの `api.js` は不要です。
 
-## Alur dan data
+## フローとデータ
 
-1. Pilih tamu, daftar, atau login. Akun memakai username 3–32 karakter dan password minimal 10 karakter, tanpa email.
-2. Akun melihat statistik dan riwayat; tamu langsung melihat pilihan mode.
-3. Pilih tangan → punch/shake, atau punching bag. Tombol lanjut meminta izin sensor jika browser membutuhkannya. Izin ditolak tetap bisa bermain dengan tap.
-4. Akun memberi penilaian stres sendiri 1–5, lalu memasukkan keluhan dan bermain.
-5. Setiap monster yang selesai dikalahkan dicatat untuk akun. Tamu tidak mengirim request penyimpanan riwayat.
+1. ゲスト、登録、ログインのいずれかを選びます。アカウントはユーザー名 3～32 文字、パスワード 10 文字以上で作成でき、メールアドレスは不要です。
+2. アカウントでは統計と履歴が表示されます。ゲストは直接モード選択に進みます。
+3. 手のモードとしてパンチ／シェイク、またはサンドバッグを選びます。次へ進むと、ブラウザーが必要とする場合にセンサーの使用許可を求めます。許可しなくてもタップでプレイできます。
+4. アカウントではストレス度を 1～5 で自己評価してから、悩みを入力してプレイします。
+5. アカウントでは、倒した各モンスターが記録されます。ゲストは履歴保存のリクエストを送信しません。
 
-Satu play dapat berisi beberapa monster. Waktu battle adalah jumlah durasi melawan monster yang selesai, bukan waktu di menu. Battle yang ditinggalkan sebelum monster kalah belum dicatat. Grafik memakai penilaian pengguna satu kali per play, dirata-ratakan per tanggal pada zona waktu browser; bukan inferensi stres dari kekuatan pukulan atau diagnosis kesehatan. Grafik menampilkan maksimal 1.000 play terbaru dengan filter 30/90 hari/semua data itu. Statistik total mencakup semua riwayat; daftar monster dipaginasi 100 baris.
+1 回のプレイに複数のモンスターが含まれる場合があります。バトル時間はメニュー上の時間ではなく、倒したモンスターとの対戦時間の合計です。モンスターを倒す前に中断したバトルは記録されません。グラフには、1 回のプレイにつきユーザーが入力した評価を 1 件使い、ブラウザーのタイムゾーンに基づいて日付ごとに平均化して表示します。パンチの強さからストレスを推測したり、健康状態を診断したりするものではありません。グラフには、期間フィルター（30 日／90 日／全期間）に応じて最新の最大 1,000 プレイが表示されます。統計の合計には全履歴が含まれ、モンスター一覧は 100 件ずつページ分けされます。
 
-SQLite menyimpan akun (hash scrypt + salt), sesi (hash token), waktu, kategori/jenis/bentuk monster, mode, penilaian stres, durasi, serangan, dan damage. **Isi keluhan dan transkrip suara tidak disimpan di database.** Klasifikasi kategori memakai logika lokal, dengan ringkasan Gemini bila konfigurasi dan permintaan berhasil.
+SQLite には、アカウント（scrypt + salt のハッシュ）、セッション（トークンのハッシュ）、日時、モンスターのカテゴリ／種類／形態、モード、ストレス評価、時間、攻撃回数、ダメージが保存されます。**悩みの内容と音声の文字起こしはデータベースに保存されません。** カテゴリ分類はローカルのロジックを使い、設定済みでリクエストに成功した場合は Gemini の要約も使います。
 
-Tamu membawa state sementara di `sessionStorage` untuk perpindahan halaman. Input dan hasil dibuang sesudah hasil ditampilkan atau saat kembali ke dashboard. Tidak ada arsip gameplay atau kamus koreksi ucapan untuk tamu. Pengaturan audio yang sudah ada terpisah dari riwayat gameplay; fitur ini tidak menghapus riwayat URL milik browser.
+ゲストのページ間遷移には `sessionStorage` の一時状態を使います。入力と結果は結果表示後、またはダッシュボードに戻ったときに破棄されます。ゲストにはゲームプレイのアーカイブや音声認識の補正辞書はありません。既存の音声設定はゲーム履歴とは別に管理されます。この機能はブラウザーの URL 履歴を削除しません。
 
-Jika koneksi gagal, UI menandai hasil belum tersimpan dan menyediakan retry. Dashboard juga mencoba mengirim antrean sementara dari tab yang sama. Jangan menutup tab sebelum selesai menyimpan. Pengulangan request tidak menggandakan data, dan antrean hanya bisa dikirim untuk akun pemiliknya. Logout membuang antrean setelah konfirmasi bila masih ada data tertunda.
+接続に失敗した場合、UI は未保存であることを示し、再試行を可能にします。ダッシュボードも同じタブの一時キューを送信しようとします。保存が完了するまでタブを閉じないでください。同じリクエストを繰り返してもデータは重複しません。キューを送信できるのは、そのアカウントの所有者だけです。保留中のデータがある状態でログアウトすると、確認後にキューが破棄されます。
 
-Menu manajemen riwayat dapat menghapus semua riwayat akun sendiri dengan konfirmasi. Pemulihan password dan verifikasi email belum tersedia. Untuk backup lokal, hentikan server dahulu lalu salin folder `data/` ke lokasi aman. Jangan membagikan database.
+履歴管理メニューから、確認のうえ自分のアカウントの履歴をすべて削除できます。パスワードの復旧とメール認証には対応していません。ローカルでバックアップする場合は、先にサーバーを停止してから `data/` フォルダーを安全な場所にコピーしてください。データベースを共有しないでください。
 
-## Deteksi gerakan
+## 動作検出
 
-- Punch: kalibrasi diam 0,8 detik, satu pulsa percepatan, lalu harus tenang sebelum hit berikutnya. Cooldown 450 ms.
-- Shake: dua puncak berlawanan pada sumbu yang sama, bukan satu guncangan. Cooldown 400 ms.
-- Punching bag: mempertahankan detektor lama (gravitasi, gyro, kalibrasi 1,5 detik, rentang ayunan).
-- Semua mode mendukung tap. Gerakkan HP ringan dengan pegangan aman. Sensor membaca HP yang membuka halaman, bukan perangkat kedua.
+- パンチ: 0.8 秒間静止してキャリブレーションし、1 回の加速度パルスを検出します。次のヒットの前に再び静止する必要があります。クールダウンは 450 ms です。
+- シェイク: 1 回の揺れではなく、同じ軸上で反対方向の 2 つのピークを検出します。クールダウンは 400 ms です。
+- サンドバッグ: 従来の検出方式（重力、ジャイロ、1.5 秒のキャリブレーション、スイング範囲）を維持します。
+- どのモードでもタップに対応します。スマートフォンは安全に持って軽く動かしてください。センサーが読み取るのはページを開いているスマートフォンであり、別のデバイスではありません。
 
-Ambang punch/shake diuji dengan sampel sintetis. Sensitivitas masih perlu diuji pada HP dan pemasangan bag yang sebenarnya.
+パンチ／シェイクのしきい値は合成サンプルでテスト済みです。実際のスマートフォンとサンドバッグの設置環境で感度を確認する必要があります。
 
-## Pengujian
+## テスト
 
 ```powershell
 npm test
 npm run test:browser
 ```
 
-Tes browser memakai Edge pada Windows. Pada OS lain, jalankan `npx playwright install chromium` dahulu. `BROWSER_CHANNEL` dapat memilih browser. Tes memakai database terpisah/in-memory, tidak menyentuh data pengguna. Cakupan: autentikasi, isolasi akun, persistensi SQLite, validasi/CSRF, guest tanpa riwayat, retry tanpa duplikat, sensor, mode, dan layout delapan lebar layar.
+ブラウザーテストは Windows 上の Edge を使います。他の OS では、先に `npx playwright install chromium` を実行してください。ブラウザーは `BROWSER_CHANNEL` で選択できます。テストは別のデータベースまたはメモリー上のデータベースを使い、ユーザーデータには触れません。テスト範囲は認証、アカウント分離、SQLite の永続化、入力検証／CSRF、履歴のないゲスト、重複のない再試行、センサー、モード、8 種類の画面幅でのレイアウトです。
 
-## Struktur dan penggunaan proyek
+## プロジェクト構成と使い方
 
-Jalankan perintah dari folder Metsu. Setelah `npm install` berhasil, penggunaan berikutnya cukup `npm start`. Biarkan terminal berjalan; tekan Ctrl+C untuk berhenti. Gunakan URL server, bukan Live Server atau membuka HTML langsung.
+Metsu フォルダーからコマンドを実行してください。`npm install` が完了した後は、`npm start` だけで起動できます。停止するまでターミナルを開いたままにし、Ctrl+C で終了してください。Live Server や HTML ファイルの直接起動ではなく、サーバーの URL を使ってください。
 
-- `server.cjs`: backend web, akun, dan riwayat SQLite.
-- `index.html`, `battle.html`, `result.html`: halaman aplikasi.
-- File JavaScript dan CSS: alur permainan, klasifikasi lokal, suara, sensor, dan tampilan.
-- `assets/`: gambar, termasuk variasi monster berdasarkan HP dan bentuk.
-- `tests/`: pengujian otomatis.
-- `package.json`, `package-lock.json`: perintah dan dependensi Node.js.
-- `data/`: akun dan riwayat lokal; jangan dihapus jika data masih diperlukan.
+- `server.cjs`: Web バックエンド、アカウント、SQLite の履歴。
+- `index.html`、`battle.html`、`result.html`: アプリケーションの各ページ。
+- JavaScript／CSS ファイル: ゲームフロー、ローカル分類、音声、センサー、画面表示。
+- `assets/`: モンスターの HP や形態ごとの画像を含むアセット。
+- `tests/`: 自動テスト。
+- `package.json`、`package-lock.json`: Node.js のコマンドと依存関係。
+- `data/`: ローカルのアカウントと履歴。データが必要な場合は削除しないでください。
 
-Jika muncul `EADDRINUSE`, hentikan server lain atau ubah `PORT`. Jika tunnel menampilkan 502, pastikan server berjalan dan port tunnel sama dengan server. Untuk akses HP, biarkan server dan tunnel berjalan, lalu buka URL HTTPS tunnel di HP. Sensor dan mikrofon tetap bergantung pada izin dan dukungan perangkat/browser; tap tersedia sebagai alternatif.
+`EADDRINUSE` が表示された場合は、別のサーバーを停止するか `PORT` を変更してください。トンネルで 502 が表示された場合は、サーバーが起動していることと、トンネルのポートがサーバーと一致していることを確認してください。スマートフォンからアクセスするには、サーバーとトンネルを起動したままにして、スマートフォンでトンネルの HTTPS URL を開いてください。センサーとマイクの利用には、引き続きデバイス／ブラウザーの権限と対応状況が必要です。代わりにタップ操作も使えます。
