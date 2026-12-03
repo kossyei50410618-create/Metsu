@@ -13,6 +13,13 @@ let maxSingleDamage = 0;
 const RESULT_DATA_KEY = 'metsuResultData';
 const MONSTER_DEFEAT_EFFECT_MS = 2200;
 
+function useCompactDefeatEffects() {
+  const screenWidth = window.innerWidth || document.documentElement?.clientWidth || 0;
+  return screenWidth <= 620
+    || (typeof navigator !== 'undefined' && navigator.deviceMemory && navigator.deviceMemory <= 4)
+    || (typeof navigator !== 'undefined' && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+}
+
 // Browser sensor thresholds: acceleration/gravity in G, gyro in rad/s.
 const SENSOR_ACCEL_ATTACK_THRESHOLD = 0.55;
 // 各方向の自然な最大傾きを保存し、誤差マージンを超える動きを攻撃候補にする。
@@ -45,8 +52,10 @@ function selectedBattleMode() { return readBattleData()?.mode || 'bag'; }
 function setAttackAvailability(enabled) {
   const attackReadyEl = document.getElementById('attack-ready');
   if (!attackReadyEl) return;
-  attackReadyEl.innerText = '動かして攻撃可能';
-  attackReadyEl.hidden = !enabled;
+  const readyText = '動かして攻撃可能';
+  if (attackReadyEl.innerText !== readyText) attackReadyEl.innerText = readyText;
+  const shouldHide = !enabled;
+  if (attackReadyEl.hidden !== shouldHide) attackReadyEl.hidden = shouldHide;
 }
 
 // Normalized browser samples: accel/gravity in G, gyro in rad/s.
@@ -410,8 +419,9 @@ function playMonsterDissolve(onComplete, effectsLayer, showEffects = true) {
     const imageHeight = monsterImg && monsterImg.naturalHeight ? monsterImg.naturalHeight : monsterRect.height;
     const viewportWidth = window.innerWidth || (document.documentElement && document.documentElement.clientWidth) || monsterRect.width;
     const viewportHeight = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || monsterRect.height;
-    const columns = 18;
-    const rows = 24;
+    const compactEffects = useCompactDefeatEffects();
+    const columns = compactEffects ? 8 : 18;
+    const rows = compactEffects ? 12 : 24;
     const scale = Math.max(monsterRect.width / imageWidth, monsterRect.height / imageHeight);
     const backgroundWidth = imageWidth * scale;
     const backgroundHeight = imageHeight * scale;
@@ -489,7 +499,8 @@ function playScreenCrack(effectsLayer) {
     overlay.appendChild(path);
   };
 
-  const mainCrackCount = 16;
+  const compactEffects = useCompactDefeatEffects();
+  const mainCrackCount = compactEffects ? 8 : 16;
   for (let i = 0; i < mainCrackCount; i++) {
     const angle = (Math.PI * 2 * i / mainCrackCount) + (Math.random() - 0.5) * 0.24;
     const directionX = Math.cos(angle);
@@ -510,6 +521,7 @@ function playScreenCrack(effectsLayer) {
     }
     addCrack(points);
 
+    if (compactEffects) continue;
     const branchSegment = 2 + Math.floor(Math.random() * 4);
     const branchOrigin = points[branchSegment];
     const branchAngle = angle + (Math.random() < 0.5 ? -1 : 1) * (0.48 + Math.random() * 0.7);
@@ -533,6 +545,7 @@ function playScreenCrack(effectsLayer) {
 function playDefeatCelebration() {
   const effectsLayer = document.createElement('div');
   effectsLayer.className = 'defeat-effects-layer';
+  if (useCompactDefeatEffects()) effectsLayer.className += ' compact';
   effectsLayer.setAttribute('aria-hidden', 'true');
   document.body.appendChild(effectsLayer);
   playScreenCrack(effectsLayer);
@@ -552,7 +565,7 @@ function playDefeatCelebration() {
   effectsLayer.appendChild(celebration);
   effectsLayer.appendChild(banner);
 
-  const sparkleCount = 48;
+  const sparkleCount = useCompactDefeatEffects() ? 14 : 48;
   const sparkleColors = ['var(--cyan)', 'var(--purple)', 'var(--monster-accent)'];
   for (let i = 0; i < sparkleCount; i++) {
     const sparkle = document.createElement('span');
@@ -636,6 +649,7 @@ function destroyMonster() {
       return;
     }
 
-    setTimeout(() => showReplayScreen(), MONSTER_DEFEAT_EFFECT_MS - 900);
+    const resultDelay = useCompactDefeatEffects() ? 1500 : MONSTER_DEFEAT_EFFECT_MS - 900;
+    setTimeout(() => showReplayScreen(), resultDelay);
   }, effectsLayer, !hasNext);
 }

@@ -106,6 +106,24 @@ async function generateMonsterImage(typeName, form = 'normal', healthStage = '')
   return sprite.replace(/\.png$/, `${healthSuffix}${formSuffix}.png`);
 }
 
+function waitForMonsterImage(image, src) {
+  return new Promise((resolve) => {
+    if (!image) return resolve(false);
+    let settled = false;
+    const finish = (loaded) => {
+      if (settled) return;
+      settled = true;
+      image.onload = null;
+      image.onerror = null;
+      resolve(loaded);
+    };
+    image.onload = () => finish(true);
+    image.onerror = () => finish(false);
+    image.src = src;
+    if (image.complete) finish(image.naturalWidth > 0);
+  });
+}
+
 function updateMonsterImageForHealth(currentHp, maximumHp) {
   const healthStage = getMonsterHealthStage(currentHp, maximumHp);
   if (healthStage === currentMonsterHealthStage) return;
@@ -271,11 +289,13 @@ async function renderMonster(category, monsterForm, storedData) {
   const queueLabel = monsterQueue.length > 1 ? ` [${monsterQueueIndex + 1}/${monsterQueue.length}]` : '';
   if (statusText) statusText.innerText = `画像読み込み中... ${currentCategory}${formLabel}`;
 
-  try {
-    monsterImg.src = await generateMonsterImage(monsterType, monsterForm, currentMonsterHealthStage);
-  } catch (err) {
-    console.error("画像読み込み失敗。デフォルト画像に切り替えます:", err);
-    monsterImg.src = imageSrc;
+  let imageLoaded = await waitForMonsterImage(monsterImg, imageSrc);
+  if (!imageLoaded && monsterType === 'normal') {
+    imageLoaded = await waitForMonsterImage(monsterImg, 'assets/normal.png');
+  }
+  if (!imageLoaded) {
+    console.warn(`モンスター画像の読み込みに失敗しました: ${imageSrc}`);
+    imageLoaded = await waitForMonsterImage(monsterImg, 'assets/monster-fallback.svg');
   }
 
   getElement('attack-hint').innerText = '';
@@ -292,7 +312,7 @@ async function renderMonster(category, monsterForm, storedData) {
   totalDamageDealt = 0;
   maxSingleDamage = 0;
 
-  if (window.MetsuAudio) MetsuAudio.summon();
+  if (imageLoaded && window.MetsuAudio) MetsuAudio.summon();
   startSensorAttackDetection();
 }
 

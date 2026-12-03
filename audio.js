@@ -240,7 +240,12 @@
     });
     duckBgm(0.35, 1.6);
   }
-  function summon() { whenRunning(summonNow); }
+  // Summon is tied to the monster's appearance. Mobile browsers often keep
+  // AudioContext suspended until a user gesture; do not replay this transient
+  // effect later from the pending queue after the monster has already changed.
+  function summon() {
+    if (canPlay()) summonNow();
+  }
 
   // 攻撃ヒット: 「ドン!」と殴る重い打撃音（無効化）
   function hit(power, finishing) {
@@ -622,8 +627,12 @@
     // センサーが「攻撃可能」になったら合図の音
     const attackReady = document.getElementById('attack-ready');
     if (attackReady) {
-      new MutationObserver(() => { if (attackReady.innerText.indexOf('攻撃可能') >= 0) ready(); })
-        .observe(attackReady, { childList: true, characterData: true, subtree: true });
+      let wasReady = !attackReady.hidden && attackReady.innerText.indexOf('攻撃可能') >= 0;
+      new MutationObserver(() => {
+        const isReady = !attackReady.hidden && attackReady.innerText.indexOf('攻撃可能') >= 0;
+        if (isReady && !wasReady) ready();
+        wasReady = isReady;
+      }).observe(attackReady, { attributes: true, attributeFilter: ['hidden'], childList: true, characterData: true, subtree: true });
     }
   }
 
